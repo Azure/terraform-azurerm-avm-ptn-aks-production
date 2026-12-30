@@ -9,12 +9,15 @@ module "avm_res_containerregistry_registry" {
   enable_telemetry    = var.enable_telemetry
   private_endpoints = {
     primary = {
+      name                          = var.acr.private_endpoint_name
       private_dns_zone_resource_ids = var.acr.private_dns_zone_resource_ids
       subnet_resource_id            = var.acr.subnet_resource_id
+      tags                          = merge(var.tags, var.acr.tags)
     }
   }
   public_network_access_enabled = false
   sku                           = "Premium"
+  tags                          = merge(var.tags, var.acr.tags)
   zone_redundancy_enabled       = coalesce(var.acr.zone_redundancy_enabled, true)
 }
 
