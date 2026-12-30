@@ -48,6 +48,96 @@ variable "agents_tags" {
   description = "(Optional) A mapping of tags to assign to the Node Pool."
 }
 
+variable "automatic_upgrade_channel" {
+  type        = string
+  default     = "patch"
+  description = "(Optional) The upgrade channel for the AKS cluster. Possible values are `patch`, `rapid`, `stable` and `node-image`. Defaults to `patch`, which preserves the previous hardcoded behaviour. Note that `rapid` and `stable` can upgrade the cluster to a newer Kubernetes minor version automatically."
+  nullable    = false
+
+  validation {
+    condition     = contains(["patch", "rapid", "stable", "node-image"], var.automatic_upgrade_channel)
+    error_message = "automatic_upgrade_channel must be one of: patch, rapid, stable, node-image."
+  }
+}
+
+variable "maintenance_window" {
+  type = object({
+    allowed = optional(list(object({
+      day   = string
+      hours = list(number)
+    })), [])
+    not_allowed = optional(list(object({
+      end   = string
+      start = string
+    })), [])
+  })
+  default     = null
+  description = <<-EOT
+(Optional) Planned maintenance window for the AKS cluster. When `null` (the default), no maintenance window is configured and Azure may perform maintenance at any time, as before.
+
+- `allowed` - (Optional) Time slots during the week when planned maintenance is allowed. Each entry has a `day` (e.g. `Sunday`) and `hours` (list of hours in 24-hour format, e.g. `[2, 3, 4, 5]`).
+- `not_allowed` - (Optional) Time ranges when planned maintenance is not allowed, each with `start` and `end` in ISO8601 format.
+EOT
+
+  validation {
+    condition = var.maintenance_window == null ? true : alltrue([
+      for slot in var.maintenance_window.allowed :
+      contains(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], slot.day)
+    ])
+    error_message = "maintenance_window.allowed day must be a day of the week, e.g. Sunday."
+  }
+  validation {
+    condition = var.maintenance_window == null ? true : alltrue(flatten([
+      for slot in var.maintenance_window.allowed : [
+        for hour in slot.hours : hour >= 0 && hour <= 23
+      ]
+    ]))
+    error_message = "maintenance_window.allowed hours must be between 0 and 23."
+  }
+}
+
+variable "maintenance_window_auto_upgrade" {
+  type = object({
+    duration     = number
+    frequency    = string
+    interval     = number
+    day_of_month = optional(number)
+    day_of_week  = optional(string)
+    start_date   = optional(string)
+    start_time   = optional(string)
+    utc_offset   = optional(string)
+    week_index   = optional(string)
+  })
+  default     = null
+  description = "(Optional) Maintenance window for automatic Kubernetes version upgrades. When `null` (the default), no window is configured. See the `azurerm_kubernetes_cluster` `maintenance_window_auto_upgrade` block for the meaning of each field."
+
+  validation {
+    condition     = var.maintenance_window_auto_upgrade == null ? true : contains(["Daily", "Weekly", "AbsoluteMonthly", "RelativeMonthly"], var.maintenance_window_auto_upgrade.frequency)
+    error_message = "maintenance_window_auto_upgrade.frequency must be one of: Daily, Weekly, AbsoluteMonthly, RelativeMonthly."
+  }
+}
+
+variable "maintenance_window_node_os" {
+  type = object({
+    duration     = number
+    frequency    = string
+    interval     = number
+    day_of_month = optional(number)
+    day_of_week  = optional(string)
+    start_date   = optional(string)
+    start_time   = optional(string)
+    utc_offset   = optional(string)
+    week_index   = optional(string)
+  })
+  default     = null
+  description = "(Optional) Maintenance window for node OS image upgrades. When `null` (the default), no window is configured. See the `azurerm_kubernetes_cluster` `maintenance_window_node_os` block for the meaning of each field."
+
+  validation {
+    condition     = var.maintenance_window_node_os == null ? true : contains(["Daily", "Weekly", "AbsoluteMonthly", "RelativeMonthly"], var.maintenance_window_node_os.frequency)
+    error_message = "maintenance_window_node_os.frequency must be one of: Daily, Weekly, AbsoluteMonthly, RelativeMonthly."
+  }
+}
+
 variable "default_node_pool" {
   type = object({
     auto_scaling_enabled         = optional(bool, true)
