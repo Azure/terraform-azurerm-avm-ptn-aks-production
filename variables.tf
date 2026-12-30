@@ -36,10 +36,21 @@ variable "acr" {
     name                          = string
     private_dns_zone_resource_ids = set(string)
     subnet_resource_id            = string
+    private_endpoint_name         = optional(string)
+    tags                          = optional(map(string))
     zone_redundancy_enabled       = optional(bool)
   })
   default     = null
-  description = "(Optional) Parameters for the Azure Container Registry to use with the Kubernetes Cluster."
+  description = <<-EOT
+(Optional) Parameters for the Azure Container Registry to use with the Kubernetes Cluster.
+
+- `name` - (Required) The name of the Azure Container Registry.
+- `private_dns_zone_resource_ids` - (Required) A set of resource IDs of private DNS zones to associate with the private endpoint.
+- `subnet_resource_id` - (Required) The resource ID of the subnet to deploy the private endpoint in.
+- `private_endpoint_name` - (Optional) The name of the private endpoint for the Azure Container Registry. If not specified, a name will be generated.
+- `tags` - (Optional) A mapping of tags to assign to the Azure Container Registry and its private endpoint. These are merged with `var.tags`, with values in this map taking precedence.
+- `zone_redundancy_enabled` - (Optional) Enable zone redundancy for the Azure Container Registry. Defaults to `true`.
+EOT
 }
 
 variable "agents_tags" {
