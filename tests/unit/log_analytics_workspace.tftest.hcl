@@ -149,3 +149,42 @@ run "rejects_a_resource_id_for_another_provider" {
     var.log_analytics_workspace,
   ]
 }
+
+run "diagnostic_log_categories_default_to_previous_hardcoded_set" {
+  command = apply
+
+  assert {
+    condition     = length(azurerm_monitor_diagnostic_setting.aks.enabled_log) == 11
+    error_message = "The diagnostic setting should enable the eleven previously hardcoded log categories by default."
+  }
+}
+
+run "diagnostic_log_categories_can_be_reduced" {
+  command = apply
+
+  variables {
+    diagnostic_settings_log_categories = ["kube-audit", "kube-audit-admin", "guard"]
+  }
+
+  assert {
+    condition     = length(azurerm_monitor_diagnostic_setting.aks.enabled_log) == 3
+    error_message = "The diagnostic setting should enable only the overridden log categories."
+  }
+
+  assert {
+    condition     = toset([for log in azurerm_monitor_diagnostic_setting.aks.enabled_log : log.category]) == toset(["kube-audit", "kube-audit-admin", "guard"])
+    error_message = "The diagnostic setting should enable exactly the overridden log categories."
+  }
+}
+
+run "rejects_an_unknown_diagnostic_log_category" {
+  command = plan
+
+  variables {
+    diagnostic_settings_log_categories = ["not-a-category"]
+  }
+
+  expect_failures = [
+    var.diagnostic_settings_log_categories,
+  ]
+}
