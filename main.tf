@@ -219,49 +219,12 @@ resource "azurerm_monitor_diagnostic_setting" "aks" {
   log_analytics_destination_type = "Dedicated"
   log_analytics_workspace_id     = local.log_analytics_workspace_id
 
-  # Kubernetes API Server
-  enabled_log {
-    category = "kube-apiserver"
-  }
-  # Kubernetes Audit
-  enabled_log {
-    category = "kube-audit"
-  }
-  # Kubernetes Audit Admin Logs
-  enabled_log {
-    category = "kube-audit-admin"
-  }
-  # Kubernetes Controller Manager
-  enabled_log {
-    category = "kube-controller-manager"
-  }
-  # Kubernetes Scheduler
-  enabled_log {
-    category = "kube-scheduler"
-  }
-  #Kubernetes Cluster Autoscaler
-  enabled_log {
-    category = "cluster-autoscaler"
-  }
-  #Kubernetes Cloud Controller Manager
-  enabled_log {
-    category = "cloud-controller-manager"
-  }
-  #guard
-  enabled_log {
-    category = "guard"
-  }
-  #csi-azuredisk-controller
-  enabled_log {
-    category = "csi-azuredisk-controller"
-  }
-  #csi-azurefile-controller
-  enabled_log {
-    category = "csi-azurefile-controller"
-  }
-  #csi-snapshot-controller
-  enabled_log {
-    category = "csi-snapshot-controller"
+  dynamic "enabled_log" {
+    for_each = var.diagnostic_settings_log_categories
+
+    content {
+      category = enabled_log.value
+    }
   }
 
   enabled_metric {

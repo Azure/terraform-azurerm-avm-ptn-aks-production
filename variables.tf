@@ -74,6 +74,50 @@ variable "default_node_pool_vm_sku" {
   description = "The VM SKU to use for the default node pool. A minimum of three nodes of 8 vCPUs or two nodes of at least 16 vCPUs is recommended. Do not use SKUs with less than 4 CPUs and 4Gb of memory."
 }
 
+variable "diagnostic_settings_log_categories" {
+  type = set(string)
+  default = [
+    "kube-apiserver",
+    "kube-audit",
+    "kube-audit-admin",
+    "kube-controller-manager",
+    "kube-scheduler",
+    "cluster-autoscaler",
+    "cloud-controller-manager",
+    "guard",
+    "csi-azuredisk-controller",
+    "csi-azurefile-controller",
+    "csi-snapshot-controller",
+  ]
+  description = <<DESCRIPTION
+(Optional) The AKS control plane log categories enabled on the cluster diagnostic setting.
+
+The default preserves the categories previously hardcoded by this module, so existing deployments see no change. To reduce Log Analytics ingestion costs, override this with a smaller set, for example `[\"kube-audit\", \"kube-audit-admin\", \"guard\"]` for security and administrative auditing, and add categories back when troubleshooting or compliance requires them.
+
+Valid values are `kube-apiserver`, `kube-audit`, `kube-audit-admin`, `kube-controller-manager`, `kube-scheduler`, `cluster-autoscaler`, `cloud-controller-manager`, `guard`, `csi-azuredisk-controller`, `csi-azurefile-controller` and `csi-snapshot-controller`.
+DESCRIPTION
+  nullable    = false
+
+  validation {
+    condition = alltrue([
+      for category in var.diagnostic_settings_log_categories : contains([
+        "kube-apiserver",
+        "kube-audit",
+        "kube-audit-admin",
+        "kube-controller-manager",
+        "kube-scheduler",
+        "cluster-autoscaler",
+        "cloud-controller-manager",
+        "guard",
+        "csi-azuredisk-controller",
+        "csi-azurefile-controller",
+        "csi-snapshot-controller",
+      ], category)
+    ])
+    error_message = "diagnostic_settings_log_categories must only contain valid AKS diagnostic log categories."
+  }
+}
+
 variable "enable_telemetry" {
   type        = bool
   default     = true
